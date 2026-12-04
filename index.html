@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tornado 2 – H2 Mooi weer?</title>
+<style>
+:root{--ink:#1f2340;--mut:#5d6385;--card:#fff;--ok:#16a34a;--okbg:#dcfce7;--bad:#dc2626;--badbg:#fee2e2;--near:#d97706;--nearbg:#fef3c7;--r:20px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;font-size:17px;line-height:1.35}
+#app{max-width:820px;margin:0 auto;padding:10px 12px 40px;position:relative;z-index:2}
+#top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:20;padding:8px 0;background:linear-gradient(var(--bg1),transparent)}
+.btn{font:inherit;font-weight:800;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:10px 16px;border-radius:16px;cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;touch-action:manipulation}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.primary{background:var(--c1);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btn.accent{background:var(--c2)}
+.btn.ghost{background:#fff}
+.btn.small{padding:6px 12px;font-size:15px;border-radius:12px;box-shadow:0 3px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:0 4px 0 var(--ink)}
+.home{white-space:nowrap;padding:8px 12px;font-size:15px}
+.ico{padding:10px 12px}
+#lvlBox{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:5px 10px;font-weight:800;font-size:14px;box-shadow:0 3px 0 var(--ink)}
+#lvlBox .bar{height:8px;background:#e5e7eb;border-radius:8px;overflow:hidden;margin-top:3px}
+#lvlBox .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2));transition:width .5s}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:var(--r);padding:16px;box-shadow:0 6px 0 var(--ink);margin:14px 0}
+h1,h2,h3{margin:0 0 8px;line-height:1.15}
+h1{font-size:34px;letter-spacing:-.5px}
+h2{font-size:24px}
+.hero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hero .mascot{font-size:64px;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.hero .sub{font-size:15px;opacity:.95}
+.bubble{display:inline-block;background:#fff;color:var(--ink);text-shadow:none;border:3px solid var(--ink);border-radius:14px;padding:4px 12px;font-weight:800;font-size:15px;margin-top:6px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.mode{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 14px;margin:0;cursor:pointer;font:inherit;color:inherit;width:100%;position:relative}
+.mode:active{transform:translateY(3px);box-shadow:0 3px 0 var(--ink)}
+.mode .e{font-size:34px}
+.mode b{font-size:18px}
+.mode small{color:var(--mut);font-size:14px}
+.mode .badge{position:absolute;right:10px;top:10px;background:var(--okbg);color:var(--ok);border:2px solid var(--ok);border-radius:99px;padding:0 8px;font-size:13px;font-weight:800}
+.mode.bossc{background:linear-gradient(135deg,#fff,#ffe4e6)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.chip{display:flex;gap:10px;align-items:center;text-align:left;border:3px solid var(--ink);border-radius:16px;background:#fff;padding:10px 12px;cursor:pointer;font:inherit;color:inherit;box-shadow:0 4px 0 var(--ink);position:relative}
+.chip .e{font-size:28px}
+.chip b{display:block;font-size:16px;line-height:1.1}
+.chip small{color:var(--mut);font-size:13px}
+.chip .pb{height:6px;background:#e5e7eb;border-radius:6px;margin-top:4px;overflow:hidden}
+.chip .pb i{display:block;height:100%;background:var(--c1)}
+.chip.on{background:var(--soft);outline:4px solid var(--c1);outline-offset:-2px}
+.chip.on::after{content:"✔";position:absolute;right:10px;top:8px;background:var(--c1);color:#fff;border-radius:99px;width:24px;height:24px;display:grid;place-items:center;font-size:14px}
+.seg{display:inline-flex;border:3px solid var(--ink);border-radius:14px;overflow:hidden}
+.seg button{font:inherit;font-weight:800;border:0;background:#fff;padding:8px 14px;cursor:pointer;border-right:3px solid var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--c1);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.tip{background:var(--nearbg);border:3px dashed var(--near);border-radius:14px;padding:8px 12px;font-size:15px;margin:10px 0}
+.rtop{margin-top:6px}
+.prog{height:14px;background:#fff;border:3px solid var(--ink);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2));transition:width .3s}
+.rmeta{display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-top:4px}
+.q .tag{display:inline-block;background:var(--soft);border:2px solid var(--ink);border-radius:99px;padding:2px 12px;font-weight:800;font-size:14px}
+.qp{font-size:30px;font-weight:800;margin:12px 0 4px;word-break:break-word}
+.qs{color:var(--mut);margin-bottom:6px}
+.gap{display:inline-block;min-width:90px;border-bottom:4px dashed var(--c1);color:transparent;margin:0 4px}
+input.ans{width:100%;font:inherit;font-size:20px;padding:12px 14px;border:3px solid var(--ink);border-radius:14px;margin-top:8px;outline:none;background:#fffef6}
+input.ans:focus{border-color:var(--c1);box-shadow:0 0 0 4px var(--soft)}
+input.ans[readonly]{background:#f3f4f6}
+.kb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.kb button{font:inherit;font-weight:800;min-width:40px;padding:6px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff;cursor:pointer;box-shadow:0 2px 0 var(--ink)}
+.actions{display:flex;gap:10px;justify-content:space-between;margin-top:8px}
+.actions .btn{flex:1}
+.fb{margin-top:12px;border-radius:14px;padding:10px 12px;border:3px solid;font-weight:700;animation:pop .25s}
+.fb.ok{background:var(--okbg);border-color:var(--ok);color:#14532d}
+.fb.bad{background:var(--badbg);border-color:var(--bad);color:#7f1d1d}
+.fb.near{background:var(--nearbg);border-color:var(--near);color:#78350f}
+.fb .ans{font-size:20px}
+.fb .diff span{display:inline-block;margin:2px 3px 2px 0;padding:1px 7px;border-radius:8px;font-weight:800}
+.fb .diff .g{background:#bbf7d0;color:#14532d}.fb .diff .r{background:#fecaca;color:#7f1d1d;text-decoration:underline wavy}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.shake{animation:shake .3s}
+.hint{font-family:monospace;font-size:22px;letter-spacing:2px;background:#fff;border:2px dashed var(--ink);border-radius:10px;padding:4px 10px;display:inline-block;margin-top:6px}
+.line,.bank{display:flex;flex-wrap:wrap;gap:8px;min-height:56px;padding:10px;border-radius:14px}
+.line{border:3px dashed var(--ink);background:#fffef6;margin-top:8px}
+.bank{background:var(--soft);margin-top:10px}
+.tile{font:inherit;font-weight:800;font-size:18px;padding:8px 14px;border:3px solid var(--ink);border-radius:12px;background:#fff;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.tile.used{opacity:.25;pointer-events:none;box-shadow:none}
+.line .tile{background:var(--c2)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media(max-width:520px){.opts{grid-template-columns:1fr}}
+.opt{font:inherit;font-weight:800;font-size:19px;padding:14px 10px;border:3px solid var(--ink);border-radius:16px;background:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.opt.good{background:var(--okbg);border-color:var(--ok)}.opt.wrong{background:var(--badbg);border-color:var(--bad)}
+.timebar{height:18px;border:3px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden;flex:1}
+.timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);background-size:300% 100%;transition:width .1s linear}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+@media(min-width:600px){.mgrid{grid-template-columns:repeat(4,1fr)}}
+.mc{aspect-ratio:1/1.05;border:3px solid var(--ink);border-radius:16px;font:inherit;font-weight:800;font-size:clamp(13px,3.6vw,18px);background:var(--c1);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ink);padding:4px;word-break:break-word;display:grid;place-items:center;transition:transform .2s}
+.mc .f{font-size:38px}.mc .b{display:none}
+.mc.up{background:#fff;color:var(--ink)}
+.mc.up .f{display:none}.mc.up .b{display:block}
+.mc.nl.up{background:#dbeafe}.mc.fr.up{background:#fce7f3}
+.mc.done{background:var(--okbg);outline:4px solid var(--ok);outline-offset:-3px;pointer-events:none}
+.chat{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.msg{max-width:88%;padding:10px 14px;border:3px solid var(--ink);border-radius:18px;font-weight:700;animation:pop .25s}
+.msg.n{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+.msg.m{align-self:flex-end;background:var(--c2);border-bottom-right-radius:4px}
+.msg .trb{font:inherit;border:2px solid var(--ink);background:var(--soft);border-radius:99px;padding:0 8px;margin-left:6px;cursor:pointer;font-size:13px}
+.msg .trt{display:block;color:var(--mut);font-weight:600;font-size:15px;margin-top:4px}
+.instr{background:var(--soft);border:3px dashed var(--c1);border-radius:14px;padding:8px 12px;font-weight:700;margin-top:8px}
+.boss{display:flex;align-items:center;gap:12px}
+.boss .be{font-size:56px;transition:transform .2s}
+.boss .be.hit{animation:shake .3s}
+.hpbar{flex:1;height:22px;border:3px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .4s}
+.stars{font-size:44px;letter-spacing:6px}
+.big{font-size:56px}
+.center{text-align:center}
+.mist{margin:6px 0;padding:8px 10px;border-radius:12px;background:#fff7ed;border:2px solid #fdba74;font-size:16px}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.stamp{text-align:center;padding:10px 6px}
+.stamp .st{width:84px;height:84px;margin:0 auto 6px;border-radius:50%;border:4px dashed var(--c1);display:grid;place-items:center;font-size:38px;background:var(--soft);transform:rotate(var(--rot))}
+.stamp.off .st{filter:grayscale(1);opacity:.35;border-color:#9ca3af;background:#f3f4f6}
+.stamp.on .st{border-style:solid;box-shadow:inset 0 0 0 4px #fff,0 0 0 3px var(--c1);animation:pop .4s}
+.stamp b{font-size:14px;display:block;line-height:1.1}
+.stamp small{color:var(--mut);font-size:12px}
+.code{font-family:monospace;background:#111827;color:#a7f3d0;padding:10px 12px;border-radius:12px;word-break:break-all;font-size:14px;user-select:all}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;z-index:50;padding:16px}
+#modal[hidden]{display:none}
+#modal .box{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:20px;max-width:440px;width:100%;max-height:88vh;overflow:auto;animation:pop .25s}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;z-index:60;box-shadow:0 4px 0 rgba(0,0,0,.3);animation:pop .3s}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70}
+.floaters{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.floaters span{position:absolute;bottom:-60px;font-size:34px;opacity:.14;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) rotate(25deg)}}
+.small{font-size:14px;color:var(--mut)}
+a{color:var(--c1d)}
+.foot{text-align:center;color:var(--mut);font-size:13px;margin-top:20px}
+.f2{display:flex;gap:10px;flex-wrap:wrap}
+.f2 label{flex:1;min-width:140px;font-weight:800;font-size:15px}
+.f2 input{width:100%;font:inherit;font-size:19px;padding:10px 12px;border:3px solid var(--ink);border-radius:12px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="floaters" id="floaters"></div>
+<div id="app">
+  <header id="top">
+    <button class="btn home" id="btnHome" onclick="App.home()">🏠 Menu principal</button>
+    <div id="lvlBox"></div>
+    <button class="btn ico" id="btnSnd" onclick="App.snd()" aria-label="Son">🔊</button>
+  </header>
+  <main id="screen"></main>
+  <div class="foot" id="foot"></div>
+</div>
+<div id="modal" hidden></div>
+<canvas id="fx"></canvas>
+<script>
+"use strict";
+const CH = {"id": "h2", "num": 2, "title": "Mooi weer?", "subtitle": "Hoofdstuk 2 · Météo, saisons, activités & vêtements", "mascot": "⛅", "hue": 205, "cheer": "Wat voor weer is het?", "tip": "Devant un nom en « de » on ajoute -e à la couleur : een rode jurk, zwarte broek, gele trui. Le verbe reste en 2<sup>e<\/sup> position !", "cats": [{"id": "zon", "emoji": "☀️", "fr": "Soleil & nuages", "nl": "Zon & wolken"}, {"id": "reg", "emoji": "🌧️", "fr": "Pluie, neige & tempête", "nl": "Regen, sneeuw & storm"}, {"id": "tem", "emoji": "🌡️", "fr": "Températures & bulletin météo", "nl": "Temperatuur & weerbericht"}, {"id": "sei", "emoji": "🧭", "fr": "Saisons & points cardinaux", "nl": "Seizoenen & windstreken"}, {"id": "ac1", "emoji": "⛷️", "fr": "Activités (1) : neige & plage", "nl": "Activiteiten (1)"}, {"id": "ac2", "emoji": "🍦", "fr": "Activités (2) : vacances", "nl": "Activiteiten (2)"}, {"id": "kom", "emoji": "🤝", "fr": "Inviter & réagir", "nl": "Kom je mee?"}, {"id": "kl1", "emoji": "🧢", "fr": "Vêtements (1)", "nl": "Kleren (1)"}, {"id": "kl2", "emoji": "🧥", "fr": "Vêtements (2)", "nl": "Kleren (2)"}, {"id": "kle", "emoji": "🎨", "fr": "Les couleurs", "nl": "Kleuren"}], "items": [{"c": "zon", "fr": "le temps", "nl": "Het weer", "frA": ["le temps", "la météo"], "nlA": ["Het weer"]}, {"c": "zon", "fr": "la température", "nl": "De temperatuur", "frA": ["la température"], "nlA": ["De temperatuur"]}, {"c": "zon", "fr": "Quel temps fait-il?", "nl": "Hoe is het weer?", "frA": ["Quel temps fait-il?"], "nlA": ["Hoe is het weer?"]}, {"c": "zon", "fr": "le soleil", "nl": "de zon", "frA": ["le soleil"], "nlA": ["de zon"]}, {"c": "zon", "fr": "il fait ensoleillé", "nl": "het is zonnig", "frA": ["il fait ensoleillé"], "nlA": ["het is zonnig"]}, {"c": "zon", "fr": "beau temps", "nl": "mooi weer", "frA": ["beau temps"], "nlA": ["mooi weer"]}, {"c": "zon", "fr": "mauvais temps", "nl": "slecht weer", "frA": ["mauvais temps"], "nlA": ["slecht weer"]}, {"c": "zon", "fr": "sec", "nl": "droog", "frA": ["sec"], "nlA": ["droog"]}, {"c": "zon", "fr": "l'éclaircie", "nl": "de opklaring", "frA": ["l'éclaircie"], "nlA": ["de opklaring"]}, {"c": "zon", "fr": "il y a des éclaircies", "nl": "er zijn opklaringen", "frA": ["il y a des éclaircies"], "nlA": ["er zijn opklaringen"]}, {"c": "zon", "fr": "il y a des averses", "nl": "er zijn buien", "frA": ["il y a des averses"], "nlA": ["er zijn buien"]}, {"c": "zon", "fr": "les nuages", "nl": "de wolken", "frA": ["les nuages"], "nlA": ["de wolken"]}, {"c": "zon", "fr": "il fait nuageux", "nl": "het is bewolkt", "frA": ["il fait nuageux"], "nlA": ["het is bewolkt"]}, {"c": "zon", "fr": "variable", "nl": "wisselvallig", "frA": ["variable"], "nlA": ["wisselvallig"]}, {"c": "reg", "fr": "la neige", "nl": "de sneeuw", "frA": ["la neige"], "nlA": ["de sneeuw"]}, {"c": "reg", "fr": "il neige", "nl": "het sneeuwt", "frA": ["il neige"], "nlA": ["het sneeuwt"]}, {"c": "reg", "fr": "la pluie", "nl": "de regen", "frA": ["la pluie"], "nlA": ["de regen"]}, {"c": "reg", "fr": "il pleut", "nl": "het regent", "frA": ["il pleut"], "nlA": ["het regent"]}, {"c": "reg", "fr": "il fait pluvieux", "nl": "het is regenachtig", "frA": ["il fait pluvieux"], "nlA": ["het is regenachtig"]}, {"c": "reg", "fr": "l'orage", "nl": "het onweer", "frA": ["l'orage"], "nlA": ["het onweer"]}, {"c": "reg", "fr": "il y a de l'orage", "nl": "het onweert", "frA": ["il y a de l'orage"], "nlA": ["het onweert"]}, {"c": "reg", "fr": "la tempête", "nl": "de storm", "frA": ["la tempête"], "nlA": ["de storm"]}, {"c": "reg", "fr": "il y a de la tempête", "nl": "het stormt", "frA": ["il y a de la tempête"], "nlA": ["het stormt"]}, {"c": "reg", "fr": "le vent", "nl": "de wind", "frA": ["le vent"], "nlA": ["de wind"]}, {"c": "reg", "fr": "il vente", "nl": "het waait", "frA": ["il vente"], "nlA": ["het waait"]}, {"c": "tem", "fr": "entre 10 et 20 degrés", "nl": "tussen 10 en 20 graden", "frA": ["entre 10 et 20 degrés"], "nlA": ["tussen 10 en 20 graden"]}, {"c": "tem", "fr": "varier", "nl": "schommelen", "frA": ["varier"], "nlA": ["schommelen"]}, {"c": "tem", "fr": "il fait chaud", "nl": "het is warm", "frA": ["il fait chaud"], "nlA": ["het is warm"]}, {"c": "tem", "fr": "agréable", "nl": "aangenaam", "frA": ["agréable"], "nlA": ["aangenaam"]}, {"c": "tem", "fr": "doux", "nl": "zacht", "frA": ["doux"], "nlA": ["zacht"]}, {"c": "tem", "fr": "frais", "nl": "fris", "frA": ["frais"], "nlA": ["fris"]}, {"c": "tem", "fr": "froid", "nl": "koud", "frA": ["froid"], "nlA": ["koud"]}, {"c": "tem", "fr": "glacial", "nl": "ijskoud", "frA": ["glacial"], "nlA": ["ijskoud"]}, {"c": "tem", "fr": "il gèle", "nl": "het vriest", "frA": ["il gèle"], "nlA": ["het vriest"]}, {"c": "tem", "fr": "le verglas", "nl": "de ijzel", "frA": ["le verglas"], "nlA": ["de ijzel"]}, {"c": "tem", "fr": "le brouillard", "nl": "de mist", "frA": ["le brouillard"], "nlA": ["de mist"]}, {"c": "tem", "fr": "il fait brumeux", "nl": "het is mistig", "frA": ["il fait brumeux"], "nlA": ["het is mistig"]}, {"c": "tem", "fr": "Il y a 27 degrés", "nl": "Het is 27 graden", "frA": ["Il y a 27 degrés"], "nlA": ["Het is 27 graden"]}, {"c": "tem", "fr": "il va pleuvoir", "nl": "Het gaat regenen", "frA": ["il va pleuvoir"], "nlA": ["Het gaat regenen"]}, {"c": "tem", "fr": "il y a des risques de..", "nl": "er is kans op..", "frA": ["il y a des risques de.."], "nlA": ["er is kans op.."]}, {"c": "tem", "fr": "plus de 20 degrés", "nl": "meer dan 20 graden", "frA": ["plus de 20 degrés"], "nlA": ["meer dan 20 graden"]}, {"c": "tem", "fr": "le soleil brille", "nl": "de zon schijnt", "frA": ["le soleil brille"], "nlA": ["de zon schijnt"]}, {"c": "tem", "fr": "le parapluie", "nl": "de paraplu", "frA": ["le parapluie"], "nlA": ["de paraplu"]}, {"c": "tem", "fr": "le bulletin météo", "nl": "het weerbericht", "frA": ["le bulletin météo"], "nlA": ["het weerbericht"]}, {"c": "tem", "fr": "prévoir", "nl": "verwachten", "frA": ["prévoir"], "nlA": ["verwachten"]}, {"c": "tem", "fr": "toute la journée", "nl": "de hele dag", "frA": ["toute la journée"], "nlA": ["de hele dag"]}, {"c": "tem", "fr": "le reste de la journée", "nl": "de rest van de dag", "frA": ["le reste de la journée"], "nlA": ["de rest van de dag"]}, {"c": "tem", "fr": "Quel beau temps!", "nl": "Wat een mooi weer!", "frA": ["Quel beau temps!"], "nlA": ["Wat een mooi weer!"]}, {"c": "tem", "fr": "Qu'il fait froid aujourd'hui!!", "nl": "Wat is het koud vandaag!!", "frA": ["Qu'il fait froid aujourd'hui!!"], "nlA": ["Wat is het koud vandaag!!"]}, {"c": "sei", "fr": "le printemps", "nl": "de lente", "frA": ["le printemps"], "nlA": ["de lente"]}, {"c": "sei", "fr": "l'été", "nl": "de zomer", "frA": ["l'été"], "nlA": ["de zomer"]}, {"c": "sei", "fr": "l'automne", "nl": "de herfst", "frA": ["l'automne"], "nlA": ["de herfst"]}, {"c": "sei", "fr": "l'hiver", "nl": "de winter", "frA": ["l'hiver"], "nlA": ["de winter"]}, {"c": "sei", "fr": "les points cardinaux", "nl": "de windstreken", "frA": ["les points cardinaux"], "nlA": ["de windstreken"]}, {"c": "sei", "fr": "le nord", "nl": "het noorden", "frA": ["le nord"], "nlA": ["het noorden"]}, {"c": "sei", "fr": "le sud", "nl": "het zuiden", "frA": ["le sud"], "nlA": ["het zuiden"]}, {"c": "sei", "fr": "l'ouest", "nl": "het westen", "frA": ["l'ouest"], "nlA": ["het westen"]}, {"c": "sei", "fr": "l'est", "nl": "het oosten", "frA": ["l'est"], "nlA": ["het oosten"]}, {"c": "sei", "fr": "le nord-est", "nl": "het noordoosten", "frA": ["le nord-est"], "nlA": ["het noordoosten"]}, {"c": "sei", "fr": "le sud-est", "nl": "het zuidoosten", "frA": ["le sud-est"], "nlA": ["het zuidoosten"]}, {"c": "sei", "fr": "le sud-ouest", "nl": "het zuidwesten", "frA": ["le sud-ouest"], "nlA": ["het zuidwesten"]}, {"c": "sei", "fr": "le nord-ouest", "nl": "het noordwesten", "frA": ["le nord-ouest"], "nlA": ["het noordwesten"]}, {"c": "ac1", "fr": "skier", "nl": "skiën", "frA": ["skier"], "nlA": ["skiën"]}, {"c": "ac1", "fr": "faire un bonhomme de neige", "nl": "een sneeuwman maken", "frA": ["faire un bonhomme de neige"], "nlA": ["een sneeuwman maken"]}, {"c": "ac1", "fr": "porter un pull", "nl": "een trui aandoen", "frA": ["porter un pull"], "nlA": ["een trui aandoen"]}, {"c": "ac1", "fr": "aller à la mer", "nl": "naar zee gaan", "frA": ["aller à la mer"], "nlA": ["naar zee gaan"]}, {"c": "ac1", "fr": "aller à la côte", "nl": "naar de kust gaan", "frA": ["aller à la côte"], "nlA": ["naar de kust gaan"]}, {"c": "ac1", "fr": "se balader sur la plage", "nl": "op het strand wandelen", "frA": ["se balader sur la plage"], "nlA": ["op het strand wandelen"]}, {"c": "ac1", "fr": "faire du skate", "nl": "skaten", "frA": ["faire du skate"], "nlA": ["skaten"]}, {"c": "ac1", "fr": "aller à la piscine", "nl": "naar het zwembad gaan", "frA": ["aller à la piscine"], "nlA": ["naar het zwembad gaan"]}, {"c": "ac1", "fr": "aller au cinéma", "nl": "naar de bioscoop gaan", "frA": ["aller au cinéma"], "nlA": ["naar de bioscoop gaan"]}, {"c": "ac1", "fr": "aller au bowling", "nl": "naar de bowling gaan", "frA": ["aller au bowling"], "nlA": ["naar de bowling gaan"]}, {"c": "ac1", "fr": "inviter un ami", "nl": "een vriend uitnodigen", "frA": ["inviter un ami"], "nlA": ["een vriend uitnodigen"]}, {"c": "ac1", "fr": "organiser un barbecue", "nl": "een barbecue organiseren", "frA": ["organiser un barbecue"], "nlA": ["een barbecue organiseren"]}, {"c": "ac2", "fr": "faire les magasins", "nl": "winkelen", "frA": ["faire les magasins"], "nlA": ["winkelen"]}, {"c": "ac2", "fr": "manger une glace", "nl": "een ijsje eten", "frA": ["manger une glace"], "nlA": ["een ijsje eten"]}, {"c": "ac2", "fr": "s'asseoir en terrasse", "nl": "op het terras zitten", "frA": ["s'asseoir en terrasse"], "nlA": ["op het terras zitten"]}, {"c": "ac2", "fr": "acheter des souvenirs", "nl": "souvenirs kopen", "frA": ["acheter des souvenirs"], "nlA": ["souvenirs kopen"]}, {"c": "ac2", "fr": "construire des châteaux de sable", "nl": "zandkastelen bouwen", "frA": ["construire des châteaux de sable"], "nlA": ["zandkastelen bouwen"]}, {"c": "ac2", "fr": "bronzer", "nl": "in de zon liggen", "frA": ["bronzer"], "nlA": ["in de zon liggen"]}, {"c": "ac2", "fr": "se balader sur la digue", "nl": "op de dijk wandelen", "frA": ["se balader sur la digue"], "nlA": ["op de dijk wandelen"]}, {"c": "ac2", "fr": "louer un gocart", "nl": "een gocart huren", "frA": ["louer un gocart"], "nlA": ["een gocart huren"]}, {"c": "ac2", "fr": "visiter un musée", "nl": "een museum bezoeken", "frA": ["visiter un musée"], "nlA": ["een museum bezoeken"]}, {"c": "ac2", "fr": "bien s'amuser", "nl": "zich goed amuseren", "frA": ["bien s'amuser"], "nlA": ["zich goed amuseren", "lol maken"]}, {"c": "ac2", "fr": "jouer sur la plage", "nl": "op het strand spelen", "frA": ["jouer sur la plage"], "nlA": ["op het strand spelen"]}, {"c": "ac2", "fr": "rencontrer des jeunes", "nl": "jongeren ontmoeten", "frA": ["rencontrer des jeunes"], "nlA": ["jongeren ontmoeten"]}, {"c": "ac2", "fr": "faire connaissance avec des jeunes", "nl": "met jongeren kennismaken", "frA": ["faire connaissance avec des jeunes"], "nlA": ["met jongeren kennismaken"]}, {"c": "ac2", "fr": "raconter des blagues", "nl": "mopjes vertellen", "frA": ["raconter des blagues"], "nlA": ["mopjes vertellen"]}, {"c": "ac2", "fr": "voyager", "nl": "reizen", "frA": ["voyager"], "nlA": ["reizen"]}, {"c": "ac2", "fr": "loger dans un hotel", "nl": "in een hotel logeren", "frA": ["loger dans un hotel"], "nlA": ["in een hotel logeren"]}, {"c": "ac2", "fr": "une auberge de jeunesse", "nl": "een jeugdherberg", "frA": ["une auberge de jeunesse"], "nlA": ["een jeugdherberg"]}, {"c": "ac2", "fr": "un appartement", "nl": "een appartement", "frA": ["un appartement"], "nlA": ["een appartement"]}, {"c": "kom", "fr": "Viens-tu avec moi?", "nl": "Kom je mee?", "frA": ["Viens-tu avec moi?"], "nlA": ["Kom je mee?"]}, {"c": "kom", "fr": "J'aimerais..", "nl": "Ik zou graag..", "frA": ["J'aimerais.."], "nlA": ["Ik zou graag.."]}, {"c": "kom", "fr": "Je préfèrerais..", "nl": "Ik zou liever ..", "frA": ["Je préfèrerais.."], "nlA": ["Ik zou liever .."]}, {"c": "kom", "fr": "Bonne idée!", "nl": "Goed idee!", "frA": ["Bonne idée!"], "nlA": ["Goed idee!"]}, {"c": "kom", "fr": "Pas envie!", "nl": "Geen zin!", "frA": ["Pas envie!"], "nlA": ["Geen zin!"]}, {"c": "kom", "fr": "Ce n'est pas pour moi!", "nl": "Dat is niks voor mij!", "frA": ["Ce n'est pas pour moi!"], "nlA": ["Dat is niks voor mij!"]}, {"c": "kom", "fr": "Fantastique!", "nl": "Fantastisch!", "frA": ["Fantastique!"], "nlA": ["Fantastisch!"]}, {"c": "kom", "fr": "Merveilleux!", "nl": "Zalig!", "frA": ["Merveilleux!"], "nlA": ["Zalig!"]}, {"c": "kom", "fr": "Délicieux!", "nl": "Lekker!", "frA": ["Délicieux!"], "nlA": ["Lekker!"]}, {"c": "kom", "fr": "marrant", "nl": "grappig", "frA": ["marrant"], "nlA": ["grappig"]}, {"c": "kom", "fr": "fatigant", "nl": "vermoeiend", "frA": ["fatigant"], "nlA": ["vermoeiend"]}, {"c": "kom", "fr": "chouette", "nl": "leuk", "frA": ["chouette"], "nlA": ["leuk"]}, {"c": "kom", "fr": "difficile", "nl": "moeilijk", "frA": ["difficile"], "nlA": ["moeilijk"]}, {"c": "kl1", "fr": "porter", "nl": "dragen", "frA": ["porter"], "nlA": ["dragen"]}, {"c": "kl1", "fr": "le short", "nl": "de short", "frA": ["le short"], "nlA": ["de short"]}, {"c": "kl1", "fr": "le pantalon", "nl": "de broek", "frA": ["le pantalon"], "nlA": ["de broek"]}, {"c": "kl1", "fr": "le short de bain", "nl": "de zwembroek", "frA": ["le short de bain"], "nlA": ["de zwembroek"]}, {"c": "kl1", "fr": "la casquette", "nl": "de pet", "frA": ["la casquette"], "nlA": ["de pet"]}, {"c": "kl1", "fr": "le chapeau", "nl": "de hoed", "frA": ["le chapeau"], "nlA": ["de hoed"]}, {"c": "kl1", "fr": "les tongs", "nl": "de slippers", "frA": ["les tongs"], "nlA": ["de slippers"]}, {"c": "kl1", "fr": "le bikini", "nl": "de bikini", "frA": ["le bikini"], "nlA": ["de bikini"]}, {"c": "kl1", "fr": "les lunettes de soleil", "nl": "de zonnebril", "frA": ["les lunettes de soleil"], "nlA": ["de zonnebril"]}, {"c": "kl1", "fr": "la robe", "nl": "de jurk", "frA": ["la robe"], "nlA": ["de jurk", "het kleedje"]}, {"c": "kl1", "fr": "les chaussures", "nl": "de schoenen", "frA": ["les chaussures"], "nlA": ["de schoenen"]}, {"c": "kl1", "fr": "les chaussures de sport", "nl": "de sportschoenen", "frA": ["les chaussures de sport"], "nlA": ["de sportschoenen"]}, {"c": "kl1", "fr": "la ceinture", "nl": "de riem", "frA": ["la ceinture"], "nlA": ["de riem"]}, {"c": "kl1", "fr": "la jupe", "nl": "de rok", "frA": ["la jupe"], "nlA": ["de rok"]}, {"c": "kl1", "fr": "la cravate", "nl": "de das", "frA": ["la cravate"], "nlA": ["de das"]}, {"c": "kl1", "fr": "le bonnet", "nl": "de muts", "frA": ["le bonnet"], "nlA": ["de muts"]}, {"c": "kl1", "fr": "l'écharpe", "nl": "de sjaal", "frA": ["l'écharpe"], "nlA": ["de sjaal"]}, {"c": "kl2", "fr": "le pull", "nl": "de trui", "frA": ["le pull"], "nlA": ["de trui", "de pull"]}, {"c": "kl2", "fr": "les bottes", "nl": "de laarzen", "frA": ["les bottes"], "nlA": ["de laarzen"]}, {"c": "kl2", "fr": "des hauts talons", "nl": "hoge hakken", "frA": ["des hauts talons"], "nlA": ["hoge hakken", "hoge haken"]}, {"c": "kl2", "fr": "les gants", "nl": "de handschoenen", "frA": ["les gants"], "nlA": ["de handschoenen"]}, {"c": "kl2", "fr": "les chaussettes", "nl": "de sokken", "frA": ["les chaussettes"], "nlA": ["de sokken"]}, {"c": "kl2", "fr": "l'imperméable", "nl": "de regenjas", "frA": ["l'imperméable"], "nlA": ["de regenjas"]}, {"c": "kl2", "fr": "le manteau", "nl": "de mantel", "frA": ["le manteau"], "nlA": ["de mantel"]}, {"c": "kl2", "fr": "le casque", "nl": "de koptelefoon", "frA": ["le casque"], "nlA": ["de koptelefoon"]}, {"c": "kl2", "fr": "le GSM", "nl": "de GSM", "frA": ["le GSM"], "nlA": ["de GSM"]}, {"c": "kl2", "fr": "le top", "nl": "het topje", "frA": ["le top"], "nlA": ["het topje"]}, {"c": "kl2", "fr": "le T-shirt", "nl": "het T-shirt", "frA": ["le T-shirt"], "nlA": ["het T-shirt"]}, {"c": "kl2", "fr": "la montre", "nl": "het horloge", "frA": ["la montre"], "nlA": ["het horloge"]}, {"c": "kl2", "fr": "le maillot de bain", "nl": "het badpak", "frA": ["le maillot de bain"], "nlA": ["het badpak"]}, {"c": "kl2", "fr": "la chemise", "nl": "het hemd", "frA": ["la chemise"], "nlA": ["het hemd"]}, {"c": "kle", "fr": "vert clair", "nl": "lichtgroen", "frA": ["vert clair"], "nlA": ["lichtgroen"]}, {"c": "kle", "fr": "vert foncé", "nl": "donkergroen", "frA": ["vert foncé"], "nlA": ["donkergroen"]}, {"c": "kle", "fr": "blanc", "nl": "wit", "frA": ["blanc"], "nlA": ["wit"]}, {"c": "kle", "fr": "noir", "nl": "zwart", "frA": ["noir"], "nlA": ["zwart"]}, {"c": "kle", "fr": "rose", "nl": "roze", "frA": ["rose"], "nlA": ["roze"]}, {"c": "kle", "fr": "bleu", "nl": "blauw", "frA": ["bleu"], "nlA": ["blauw"]}, {"c": "kle", "fr": "brun", "nl": "bruin", "frA": ["brun"], "nlA": ["bruin"]}, {"c": "kle", "fr": "jaune", "nl": "geel", "frA": ["jaune"], "nlA": ["geel"]}, {"c": "kle", "fr": "rouge", "nl": "rood", "frA": ["rouge"], "nlA": ["rood"]}, {"c": "kle", "fr": "gris", "nl": "grijs", "frA": ["gris"], "nlA": ["grijs"]}, {"c": "kle", "fr": "mauve", "nl": "paars", "frA": ["mauve"], "nlA": ["paars"]}, {"c": "kle", "fr": "orange", "nl": "oranje", "frA": ["orange"], "nlA": ["oranje"]}], "themes": [{"id": "we", "emoji": "🌦️", "fr": "Le temps qu'il fait", "nl": "Het weer"}, {"id": "ac", "emoji": "🏖️", "fr": "Activités", "nl": "Activiteiten"}, {"id": "kl", "emoji": "👕", "fr": "Vêtements & couleurs", "nl": "Kleren & kleuren"}, {"id": "ui", "emoji": "🤝", "fr": "Inviter & réagir", "nl": "Uitnodigen"}], "sent": [{"t": "we", "nl": "Het [regent] vandaag.", "fr": "Il pleut aujourd'hui.", "alts": []}, {"t": "we", "nl": "De [zon] schijnt de hele dag.", "fr": "Le soleil brille toute la journée.", "alts": []}, {"t": "we", "nl": "Morgen is het [bewolkt].", "fr": "Demain, il fait nuageux.", "alts": []}, {"t": "we", "nl": "Het [sneeuwt] in de winter.", "fr": "Il neige en hiver.", "alts": []}, {"t": "we", "nl": "Er is kans op [onweer].", "fr": "Il y a des risques d'orage.", "alts": []}, {"t": "we", "nl": "Het is vandaag [zonnig] en warm.", "fr": "Aujourd'hui, il fait ensoleillé et chaud.", "alts": []}, {"t": "we", "nl": "Het weerbericht [verwacht] mooi weer.", "fr": "Le bulletin météo prévoit du beau temps.", "alts": []}, {"t": "we", "nl": "Het gaat [regenen].", "fr": "Il va pleuvoir.", "alts": []}, {"t": "we", "nl": "Wat is het [koud] vandaag!", "fr": "Qu'il fait froid aujourd'hui !", "alts": []}, {"t": "we", "nl": "De temperatuur [schommelt] tussen 10 en 20 graden.", "fr": "La température varie entre 10 et 20 degrés.", "alts": []}, {"t": "ac", "nl": "In de zomer ga ik naar [zee].", "fr": "En été, je vais à la mer.", "alts": []}, {"t": "ac", "nl": "Ik [eet] een ijsje op het terras.", "fr": "Je mange une glace en terrasse.", "alts": []}, {"t": "ac", "nl": "Wij bouwen [zandkastelen] op het strand.", "fr": "Nous construisons des châteaux de sable sur la plage.", "alts": []}, {"t": "ac", "nl": "In de winter maak ik een [sneeuwman].", "fr": "En hiver, je fais un bonhomme de neige.", "alts": []}, {"t": "ac", "nl": "Ik huur een [gocart].", "fr": "Je loue un gocart.", "alts": []}, {"t": "ac", "nl": "Wij [logeren] in een hotel.", "fr": "Nous logeons dans un hôtel.", "alts": []}, {"t": "ac", "nl": "Ik ontmoet [jongeren] op het strand.", "fr": "Je rencontre des jeunes sur la plage.", "alts": []}, {"t": "ac", "nl": "Ik [vertel] mopjes.", "fr": "Je raconte des blagues.", "alts": []}, {"t": "ac", "nl": "Ik [koop] souvenirs.", "fr": "J'achète des souvenirs.", "alts": []}, {"t": "kl", "nl": "Ik draag een [pet] en een zonnebril.", "fr": "Je porte une casquette et des lunettes de soleil.", "alts": []}, {"t": "kl", "nl": "In de winter draag ik een [muts] en een sjaal.", "fr": "En hiver, je porte un bonnet et une écharpe.", "alts": []}, {"t": "kl", "nl": "Het regent: ik doe mijn [regenjas] aan.", "fr": "Il pleut : je mets mon imperméable.", "alts": []}, {"t": "kl", "nl": "Zij draagt een rode [jurk].", "fr": "Elle porte une robe rouge.", "alts": []}, {"t": "kl", "nl": "Hij draagt een [zwarte] broek.", "fr": "Il porte un pantalon noir.", "alts": []}, {"t": "kl", "nl": "Zij draagt witte [sokken].", "fr": "Elle porte des chaussettes blanches.", "alts": []}, {"t": "kl", "nl": "Ik heb een blauwe [short].", "fr": "J'ai un short bleu.", "alts": []}, {"t": "kl", "nl": "Ik draag [laarzen] in de regen.", "fr": "Je porte des bottes sous la pluie.", "alts": []}, {"t": "kl", "nl": "Hij draagt een gele [trui].", "fr": "Il porte un pull jaune.", "alts": []}, {"t": "ui", "nl": "Kom je [mee]?", "fr": "Tu viens avec moi ?", "alts": []}, {"t": "ui", "nl": "Goed [idee]!", "fr": "Bonne idée !", "alts": []}, {"t": "ui", "nl": "Ik zou [graag] naar het zwembad gaan.", "fr": "J'aimerais aller à la piscine.", "alts": []}, {"t": "ui", "nl": "Ik zou [liever] naar de bioscoop gaan.", "fr": "Je préférerais aller au cinéma.", "alts": []}, {"t": "ui", "nl": "Geen [zin]!", "fr": "Pas envie !", "alts": []}, {"t": "ui", "nl": "Dat is [niks|niets] voor mij!", "fr": "Ce n'est pas pour moi !", "alts": []}, {"t": "ui", "nl": "Ik nodig een [vriend] uit.", "fr": "J'invite un ami.", "alts": []}, {"t": "ui", "nl": "Wij organiseren een [barbecue].", "fr": "Nous organisons un barbecue.", "alts": []}, {"t": "ui", "nl": "Skiën is [vermoeiend]!", "fr": "Skier, c'est fatigant !", "alts": []}], "dlg": [{"id": "d1", "emoji": "🍦", "title": "Kom je mee?", "intro": "Il fait beau ! Ton ami te propose une sortie.", "turns": [{"k": "n", "nl": "Het is mooi weer vandaag! Wat zullen we doen?", "fr": "Il fait beau aujourd'hui ! Que faisons-nous ?"}, {"k": "m", "fr": "Dis que tu aimerais aller à la piscine.", "a": ["Ik zou graag naar het zwembad gaan."], "must": ["graag", "zwembad"]}, {"k": "n", "nl": "Hmm, geen zin! Ik zou liever op het terras zitten.", "fr": "Hmm, pas envie ! Je préférerais m'asseoir en terrasse."}, {"k": "m", "fr": "Dis que tu préfères manger une glace en terrasse.", "a": ["Ik zou liever een ijsje eten op het terras.", "Ik zou liever op het terras een ijsje eten."], "must": ["liever", "ijsje", "terras"]}, {"k": "n", "nl": "Goed idee! Kom je mee?", "fr": "Bonne idée ! Tu viens ?"}, {"k": "m", "fr": "Réponds que c'est une bonne idée et que tu viens.", "a": ["Ja, goed idee! Ik kom mee.", "Goed idee! Ik kom mee."], "must": ["goed", "idee", "mee"]}, {"k": "n", "nl": "Wat een zalig weer!", "fr": "Quel temps merveilleux !"}, {"k": "m", "fr": "Dis qu'il fait chaud et que le soleil brille.", "a": ["Het is warm en de zon schijnt.", "Het is warm. De zon schijnt."], "must": ["warm", "zon", "schijnt"]}]}, {"id": "d2", "emoji": "🌦️", "title": "Het weerbericht", "intro": "Tu présentes la météo à la classe. Écris tes phrases !", "turns": [{"k": "n", "nl": "Hoe is het weer vandaag?", "fr": "Quel temps fait-il aujourd'hui ?"}, {"k": "m", "fr": "Dis qu'il fait beau temps et qu'il y a 20 degrés.", "a": ["Het is mooi weer en het is 20 graden.", "Het is mooi weer. Het is 20 graden."], "must": ["mooi weer", "20", "graden"]}, {"k": "n", "nl": "En morgen?", "fr": "Et demain ?"}, {"k": "m", "fr": "Dis qu'il va pleuvoir.", "a": ["Morgen gaat het regenen.", "Het gaat regenen."], "must": ["regenen"]}, {"k": "n", "nl": "Wat draag je dan?", "fr": "Que portes-tu alors ?"}, {"k": "m", "fr": "Dis que tu portes un manteau et des bottes.", "a": ["Ik draag een mantel en laarzen."], "must": ["mantel", "laarzen"]}, {"k": "n", "nl": "En in de winter?", "fr": "Et en hiver ?"}, {"k": "m", "fr": "Dis qu'il neige et que tu fais un bonhomme de neige.", "a": ["Het sneeuwt en ik maak een sneeuwman.", "Het sneeuwt. Ik maak een sneeuwman."], "must": ["sneeuwt", "sneeuwman"]}]}]};
+const KEY = 'wds_' + CH.id + '_v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[rnd(a.length)];
+
+/* ---------- couleurs du thème ---------- */
+(function () {
+  const H = CH.hue, r = document.documentElement.style;
+  r.setProperty('--c1', `hsl(${H},75%,38%)`); r.setProperty('--c1d', `hsl(${H},80%,32%)`);
+  r.setProperty('--c2', `hsl(${(H + 45) % 360},95%,64%)`); r.setProperty('--soft', `hsl(${H},85%,93%)`);
+  r.setProperty('--bg1', `hsl(${H},90%,93%)`); r.setProperty('--bg2', `hsl(${(H + 55) % 360},90%,92%)`);
+  const em = [CH.mascot, ...CH.cats.map(c => c.emoji)];
+  $('#floaters').innerHTML = Array.from({length: 14}, (_, i) =>
+    `<span style="left:${rnd(96)}%;animation-duration:${14 + rnd(16)}s;animation-delay:-${rnd(20)}s">${em[i % em.length]}</span>`).join('');
+  $('#foot').textContent = 'Tornado 2 · Hoofdstuk ' + CH.num + ' · ' + CH.title;
+})();
+
+/* ---------- données ---------- */
+const ITEMS = CH.items.map((x, i) => Object.assign({i}, x));
+const CATS = Object.fromEntries(CH.cats.map(c => [c.id, c]));
+const THEMES = Object.fromEntries(CH.themes.map(c => [c.id, c]));
+function expand(segs) { // toutes les variantes d'une phrase à trous
+  let out = [''];
+  for (const s of segs) {
+    if (s.t !== undefined) out = out.map(o => o + s.t);
+    else { const n = []; for (const o of out) for (const a of s.gap) n.push(o + a); out = n; }
+  }
+  return out;
+}
+const SENT = CH.sent.map((s, i) => {
+  const segs = s.nl.split(/(\[[^\]]+\])/).filter(x => x !== '').map(p => p[0] === '[' ? {gap: p.slice(1, -1).split('|')} : {t: p});
+  const variants = expand(segs).concat(s.alts || []);
+  return {i, t: s.t, fr: s.fr, segs, variants, main: variants[0], gaps: segs.filter(x => x.gap)};
+});
+
+/* ---------- état sauvegardé ---------- */
+const LV = [0, 300, 800, 1600, 2800, 4500];
+const LVN = ['Nieuweling', 'Woordjager', 'Zinnenbouwer', 'Taalridder', 'Tornado-held', 'Taalmeester'];
+const LVE = ['🐣', '🔍', '🧱', '🛡️', '🌪️', '👑'];
+function defState() { return {name: '', cls: '', xp: 0, sound: true, lvI: {}, lvS: {}, dlg: {}, boss: false, stamps: {}, best: {}, nGames: 0}; }
+let S = (function () { try { const r = localStorage.getItem(KEY); if (r) return Object.assign(defState(), JSON.parse(r)); } catch (e) {} return defState(); })();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- sons & confettis ---------- */
+let AC = null;
+function tone(f, d, type, vol, when) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+function snd(k) {
+  if (k === 'ok') { tone(660, .12, 'triangle'); tone(880, .18, 'triangle', .12, .1); }
+  else if (k === 'bad') { tone(180, .25, 'sawtooth', .08); }
+  else if (k === 'near') { tone(440, .15, 'triangle'); }
+  else if (k === 'flip') { tone(520, .06, 'square', .05); }
+  else if (k === 'win') { [523, 659, 784, 1046].forEach((f, i) => tone(f, .25, 'triangle', .12, i * .12)); }
+}
+const FX = {ps: [], run: false};
+function confetti(n) {
+  const c = $('#fx'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#14b8a6'];
+  for (let i = 0; i < (n || 100); i++) FX.ps.push({x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .4, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, s: 6 + Math.random() * 7, c: pick(cols), r: Math.random() * 6, vr: (Math.random() - .5) * .4, life: 120 + rnd(60)});
+  if (FX.run) return; FX.run = true;
+  (function loop() {
+    x.clearRect(0, 0, c.width, c.height);
+    FX.ps = FX.ps.filter(p => p.life > 0);
+    for (const p of FX.ps) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.r += p.vr; p.life--; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66); x.restore(); }
+    if (FX.ps.length) requestAnimationFrame(loop); else { FX.run = false; x.clearRect(0, 0, c.width, c.height); }
+  })();
+}
+function toast(msg) {
+  const old = $('#toast'); if (old) old.remove();
+  const t = document.createElement('div'); t.id = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+const CHEERS = ['Goed zo!', 'Super!', 'Fantastisch!', 'Zalig!', 'Te gek!', 'Prima!', 'Lekker!', 'Bravo!', 'Geweldig!', 'Knap!'];
+const OEI = ['Oei!', 'Jammer!', 'Helaas!', 'Volgende keer beter!', 'Bijna!'];
+
+/* ---------- normalisation & correction ---------- */
+const NUM = {twee: '2', drie: '3', vier: '4', vijf: '5', zes: '6', zeven: '7', acht: '8', negen: '9', tien: '10', twintig: '20'};
+const ART_FR = ['le', 'la', 'les', 'l', 'un', 'une'];
+function norm(s, lang) {
+  s = String(s).toLowerCase().replace(/[’‘`´]/g, "'").normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae');
+  if (lang === 'nl') s = s.replace(/\ba\.\s?u\.\s?b\.?/g, 'alstublieft').replace(/\baub\b/g, 'alstublieft').replace(/\balsjeblieft\b/g, 'alstublieft').replace(/\bt-shirt\b/g, 'tshirt');
+  let t = s.replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+  if (lang === 'fr' && t.length > 1 && ART_FR.includes(t[0])) t.shift();
+  if (lang === 'nl') t = t.map(w => NUM[w] || w);
+  return t.join(' ');
+}
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let p = Array.from({length: n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[n];
+}
+function f1(t, a) {
+  const T = t.split(' ').filter(Boolean), A = a.split(' ').filter(Boolean); if (!T.length || !A.length) return 0;
+  const pool = A.slice(); let hit = 0; for (const w of T) { const k = pool.indexOf(w); if (k >= 0) { hit++; pool.splice(k, 1); } }
+  if (!hit) return 0; const p = hit / T.length, r = hit / A.length; return 2 * p * r / (p + r);
+}
+function gradeWord(typed, answers, lang) {
+  const t = norm(typed, lang); if (!t) return {st: 'empty'};
+  let best = 1e9, bestA = answers[0];
+  for (const a of answers) if (norm(a, lang) === t) return {st: 'ok', ans: a};
+  for (const a of answers) {
+    const n = norm(a, lang);
+    if (lang === 'nl') { // article oublié / mauvais article
+      const w = n.split(' ');
+      if (['de', 'het', 'een'].includes(w[0]) && w.length > 1 && w.slice(1).join(' ') === t) return {st: 'near', ans: a, why: 'art'};
+      const tw = t.split(' ');
+      if (['de', 'het'].includes(w[0]) && ['de', 'het'].includes(tw[0]) && tw.slice(1).join(' ') === w.slice(1).join(' ')) return {st: 'near', ans: a, why: 'art2'};
+    }
+    const d = lev(t, n); if (d < best) { best = d; bestA = a; }
+  }
+  const L = norm(bestA, lang).length;
+  if ((L >= 5 && best <= 1) || (L >= 12 && best <= 2)) return {st: 'near', ans: bestA, why: 'typo'};
+  return {st: 'bad', ans: bestA};
+}
+function gradeSent(typed, answers, lang, must) {
+  const t = norm(typed, lang); if (!t) return {st: 'empty'};
+  let best = 1e9, bestA = answers[0], bf = 0, bfA = answers[0];
+  for (const a of answers) {
+    const n = norm(a, lang); if (n === t) return {st: 'ok', ans: a};
+    const d = lev(t, n); if (d < best) { best = d; bestA = a; }
+    const f = f1(t, n); if (f > bf) { bf = f; bfA = a; }
+  }
+  const L = norm(bestA, lang).length;
+  if (best <= Math.max(2, Math.round(L * .08))) return {st: 'near', ans: bestA, why: 'typo'};
+  if (bf >= .85) return {st: 'near', ans: bfA, why: 'words'};
+  if (must && must.length) {
+    const ok = must.every(m => m.split('|').some(alt => t.indexOf(norm(alt, lang)) >= 0));
+    if (ok && bf >= .45) return {st: 'alt', ans: bfA};
+  }
+  return {st: 'bad', ans: bf > 0 ? bfA : bestA};
+}
+function diffHtml(typed, ans) {
+  const T = norm(typed, 'nl').split(' '), pool = T.slice();
+  return ans.split(/\s+/).map(w => { const k = pool.indexOf(norm(w, 'nl')); if (k >= 0) { pool.splice(k, 1); return `<span class="g">${esc(w)}</span>`; } return `<span class="r">${esc(w)}</span>`; }).join(' ');
+}
+function typedMarked(typed, ans) {
+  const A = norm(ans, 'nl').split(' '), pool = A.slice();
+  return typed.trim().split(/\s+/).map(w => { const k = pool.indexOf(norm(w, 'nl')); if (k >= 0) { pool.splice(k, 1); return `<span class="g">${esc(w)}</span>`; } return `<span class="r">${esc(w)}</span>`; }).join(' ');
+}
+function hintText(ans, sentence) {
+  if (sentence) { const w = ans.split(/\s+/); return w.slice(0, Math.min(2, w.length - 1)).join(' ') + ' … (' + w.length + ' mots)'; }
+  return ans.split(' ').map(w => w[0] + Array.from(w.slice(1)).map(c => /[A-Za-zÀ-ÿ]/.test(c) ? '_' : c).join('')).join('  ');
+}
+
+/* ---------- progression, XP, tampons ---------- */
+const lvl = () => { let l = 0; LV.forEach((v, i) => { if (S.xp >= v) l = i; }); return l; };
+function updTop() {
+  const l = lvl(), nxt = LV[l + 1], pct = nxt ? Math.round((S.xp - LV[l]) / (nxt - LV[l]) * 100) : 100;
+  $('#lvlBox').innerHTML = `${LVE[l]} Niv.${l + 1} · ${S.xp} XP<div class="bar"><i style="width:${pct}%"></i></div>`;
+  $('#btnSnd').textContent = S.sound ? '🔊' : '🔇';
+}
+function addXP(n) {
+  if (n <= 0) return; const b = lvl(); S.xp += n; save(); updTop();
+  if (lvl() > b) { toast(`⬆️ Niveau ${lvl() + 1} : ${LVN[lvl()]} !`); confetti(90); snd('win'); }
+}
+function bump(map, key, up) { const v = map[key] || 0; map[key] = up ? Math.min(3, v + 1) : Math.max(0, v - 1); }
+function mCat(c) {
+  const its = ITEMS.filter(x => x.c === c), n = its.length || 1;
+  const f = its.filter(x => (S.lvI[x.i + ':f'] || 0) >= 2).length / n, r = its.filter(x => (S.lvI[x.i + ':n'] || 0) >= 2).length / n;
+  return {f, n: r, p: Math.min(f, r)};
+}
+function mTheme(t) { const ss = SENT.filter(x => x.t === t), n = ss.length || 1; return ss.filter(x => (S.lvS[x.i] || 0) >= 1).length / n; }
+function allStamps() {
+  const L = [];
+  CH.cats.forEach(c => { const m = mCat(c.id); L.push({key: 'c:' + c.id, e: c.emoji, t: c.fr, p: m.p, ok: m.p >= .75, kind: 'mots'}); });
+  CH.themes.forEach(t => { const p = mTheme(t.id); L.push({key: 't:' + t.id, e: t.emoji, t: t.fr, p, ok: p >= .75, kind: 'phrases'}); });
+  CH.dlg.forEach(d => { const p = (S.dlg[d.id] || 0) / 100; L.push({key: 'd:' + d.id, e: d.emoji, t: d.title, p, ok: p >= .75, kind: 'dialogue'}); });
+  L.push({key: 'boss', e: '🌪️', t: 'Boss Tornado', p: S.boss ? 1 : 0, ok: !!S.boss, kind: 'boss'});
+  return L;
+}
+function checkStamps() {
+  const fresh = allStamps().filter(s => s.ok && !S.stamps[s.key]);
+  if (!fresh.length) return; fresh.forEach(s => S.stamps[s.key] = 1); save();
+  snd('win'); confetti(120);
+  showModal(`<div class="center"><h2>🛂 Nouveau tampon !</h2>${fresh.map(s => `<div class="stamp on" style="--rot:-6deg"><div class="st">${s.e}</div><b>${esc(s.t)}</b><small>${s.kind}</small></div>`).join('')}<p>Il est dans ton passeport.</p><button class="btn primary" onclick="App.closeModal()">Super !</button></div>`);
+}
+function nbStamps() { return allStamps().filter(s => S.stamps[s.key]).length; }
+function teacherCode() {
+  const st = allStamps(), done = st.filter(s => S.stamps[s.key]).length;
+  const det = CH.cats.map(c => c.id + Math.round(mCat(c.id).p * 100)).join(' ') + ' | ' + CH.themes.map(t => t.id + Math.round(mTheme(t.id) * 100)).join(' ') + ' | ' + CH.dlg.map(d => d.id + (S.dlg[d.id] || 0)).join(' ') + (S.boss ? ' | boss✔' : '');
+  const base = [(S.name || '?'), (S.cls || '?'), 'H' + CH.num, S.xp + 'XP', done + '/' + st.length].join('·');
+  let h = 5381; const s = base + det; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return base + ' · ' + det + ' · #' + h.toString(36).toUpperCase().slice(0, 5);
+}
+
+/* ---------- affichage ---------- */
+let ACTIVE = false, TIMER = null;
+function render(h) { $('#screen').innerHTML = h; window.scrollTo(0, 0); }
+function showModal(h) { const m = $('#modal'); m.innerHTML = `<div class="box">${h}</div>`; m.hidden = false; }
+function closeModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; }
+function endActive() { ACTIVE = false; if (TIMER) { clearInterval(TIMER); TIMER = null; } }
+
+/* ---------- accueil ---------- */
+function welcome() {
+  render(`<div class="card hero"><div class="mascot">${CH.mascot}</div><div><h1>${esc(CH.title)}</h1><div class="sub">${esc(CH.subtitle)}</div></div></div>
+  <div class="card"><h2>👋 Hoi ! Qui es-tu ?</h2><p class="small">Ton prénom et ta classe servent uniquement à l'affichage de ton passeport et à ton code pour le/la prof.</p>
+  <div class="f2"><label>Prénom<input id="inN" maxlength="20" autocomplete="off" value="${esc(S.name)}"></label><label>Classe<input id="inC" maxlength="10" autocomplete="off" placeholder="ex : 2A" value="${esc(S.cls)}"></label></div>
+  <div class="row" style="margin-top:14px"><button class="btn primary" onclick="App.saveName()">C'est parti ! 🚀</button></div></div>`);
+}
+function menu() {
+  endActive(); closeModal();
+  const m = (id, e, t, d, cls) => `<button class="card mode ${cls || ''}" onclick="App.pick('${id}')"><span class="e">${e}</span><b>${t}</b><small>${d}</small>${S.best[id] ? `<span class="badge">⭐ ${S.best[id]}</span>` : ''}</button>`;
+  render(`<div class="card hero"><div class="mascot">${CH.mascot}</div><div><h1>${esc(CH.title)}</h1><div class="sub">${esc(CH.subtitle)}</div>
+    <div class="bubble">${S.name ? 'Hoi ' + esc(S.name) + ' ! ' : ''}${esc(CH.cheer)}</div></div></div>
+  <h2>🎮 Choisis ton jeu</h2>
+  <div class="grid">
+   ${m('f2n', '✍️', 'Mots → néerlandais', 'Je lis en français, j\'écris en néerlandais')}
+   ${m('n2f', '🔁', 'Mots → français', 'Je lis en néerlandais, j\'écris en français')}
+   ${m('eclair', '⚡', 'Éclair 60 s', 'QCM chrono : combos et points bonus !')}
+   ${m('memo', '🃏', 'Memory', 'Retrouve les paires FR ↔ NL')}
+   ${m('cloze', '🕳️', 'Trous à remplir', 'Complète des phrases (écrire)')}
+   ${m('puzzle', '🧩', 'Puzzle de phrases', 'Remets les mots dans l\'ordre')}
+   ${m('trad', '📝', 'Écris la phrase', 'Traduis des phrases entières')}
+   ${m('dlg', '💬', 'Dialogues', 'Discute en néerlandais avec un PNJ')}
+   ${m('boss', '🌪️', 'Boss Tornado', '4 vies, 15 attaques… Tu l\'affrontes ?', 'bossc')}
+  </div>
+  <div class="row" style="margin-top:16px"><button class="btn accent" onclick="App.passport()">🛂 Mon passeport (${nbStamps()}/${allStamps().length} tampons)</button><button class="btn ghost" onclick="App.help()">ℹ️ Comment ça marche ?</button></div>`);
+}
+function help() {
+  showModal(`<h2>ℹ️ Comment ça marche ?</h2><ul style="padding-left:20px;margin:0 0 12px"><li>Pour le néerlandais, écris <b>l'article</b> (de / het / een).</li><li>Les <b>accents</b> et les <b>majuscules</b> ne comptent pas.</li><li><b>« Presque ! »</b> = petite faute d'orthographe, tu as une 2<sup>e</sup> chance.</li><li>💡 <b>Indice</b> = tu peux le demander, mais la réponse ne compte que pour un demi-point.</li><li>🛂 Un <b>tampon</b> s'obtient quand tu réussis 75 % d'une catégorie (dans les 2 sens pour les mots).</li><li>Ta progression reste enregistrée sur cet appareil.</li></ul><button class="btn primary" onclick="App.closeModal()">J'ai compris</button>`);
+}
+
+/* ---------- sélection de catégories ---------- */
+const MODES = {
+  f2n: {t: '✍️ Mots → néerlandais', d: 'Je lis le français, j\'écris le néerlandais.', kind: 'vocab', size: true},
+  n2f: {t: '🔁 Mots → français', d: 'Je lis le néerlandais, j\'écris le français.', kind: 'vocab', size: true},
+  eclair: {t: '⚡ Éclair 60 s', d: 'Réponds à un max de QCM avant la fin du temps. Une erreur = −3 secondes !', kind: 'vocab'},
+  memo: {t: '🃏 Memory', d: 'Retrouve les 6 paires français ↔ néerlandais.', kind: 'vocab'},
+  cloze: {t: '🕳️ Trous à remplir', d: 'Écris le mot qui manque dans la phrase.', kind: 'sent', size: true},
+  puzzle: {t: '🧩 Puzzle de phrases', d: 'Touche les mots dans le bon ordre.', kind: 'sent', size: true},
+  trad: {t: '📝 Écris la phrase', d: 'Traduis la phrase en néerlandais.', kind: 'sent', size: true},
+};
+let PK = {mode: null, sel: new Set(), size: 12};
+function pickMode(mode) {
+  if (mode === 'dlg') return dlgMenu();
+  if (mode === 'boss') return bossIntro();
+  PK = {mode, sel: new Set(), size: 12}; drawPicker();
+}
+function skill(mode, c) { const m = mCat(c); return mode === 'f2n' ? m.f : mode === 'n2f' ? m.n : (m.f + m.n) / 2; }
+function drawPicker() {
+  const M = MODES[PK.mode], vocab = M.kind === 'vocab';
+  const list = vocab ? CH.cats : CH.themes;
+  const cnt = id => vocab ? ITEMS.filter(x => x.c === id).length : SENT.filter(x => x.t === id).length;
+  const prog = id => Math.round((vocab ? skill(PK.mode, id) : mTheme(id)) * 100);
+  const total = [...PK.sel].reduce((a, id) => a + cnt(id), 0);
+  render(`<h2>${M.t}</h2><p class="small">${M.d}</p>${!vocab && CH.tip ? `<div class="tip">💡 ${CH.tip}</div>` : ''}
+  <div class="row"><b>Choisis un ou plusieurs thèmes :</b><span class="sp"></span><button class="btn small" onclick="App.selAll()">🎲 Tout</button><button class="btn small ghost" onclick="App.selNone()">Aucun</button></div>
+  <div class="chips" style="margin-top:10px">${list.map(c => `<button class="chip ${PK.sel.has(c.id) ? 'on' : ''}" onclick="App.tog('${c.id}')"><span class="e">${c.emoji}</span><span style="flex:1"><b>${esc(c.fr)}</b><small>${esc(c.nl)} · ${cnt(c.id)} ${vocab ? 'mots' : 'phrases'}</small><div class="pb"><i style="width:${prog(c.id)}%"></i></div></span></button>`).join('')}</div>
+  ${M.size ? `<div class="row" style="margin-top:14px"><b>Longueur :</b><div class="seg">${[8, 12, 20].map(n => `<button class="${PK.size === n ? 'on' : ''}" onclick="App.size(${n})">${n}</button>`).join('')}</div></div>` : ''}
+  <div class="row" style="margin-top:16px"><button class="btn primary" ${PK.sel.size ? '' : 'disabled'} onclick="App.go()">▶ Jouer${PK.sel.size ? ' (' + total + ' ' + (vocab ? 'mots' : 'phrases') + ')' : ''}</button><button class="btn" onclick="App.home()">🏠 Menu principal</button></div>`);
+}
+
+/* ---------- construction des questions ---------- */
+function weighted(pool, n, lvf) {
+  const arr = pool.map(x => ({x, w: lvf(x) + Math.random() * 1.6})).sort((a, b) => a.w - b.w).map(o => o.x);
+  return shuffle(arr.slice(0, Math.min(n, arr.length)));
+}
+const FLAG = {f2n: '🇫🇷 ➜ 🇳🇱', n2f: '🇳🇱 ➜ 🇫🇷'};
+function qWord(it, dir) {
+  if (dir === 'f2n') return {type: 'word', lang: 'nl', tag: FLAG.f2n + ' Écris en néerlandais', prompt: esc(it.frA[0]), answers: it.nlA, display: it.nlA.join(' / '), key: it.i + ':f', map: 'I', item: it};
+  return {type: 'word', lang: 'fr', tag: FLAG.n2f + ' Écris en français', prompt: esc(it.nlA[0]), answers: it.frA, display: it.frA.join(' / '), key: it.i + ':n', map: 'I', item: it};
+}
+function qCloze(s) {
+  const gi = rnd(s.gaps.length); let k = -1;
+  const html = s.segs.map(p => { if (p.t !== undefined) return esc(p.t); k++; return k === gi ? '<span class="gap">_____</span>' : esc(p.gap[0]); }).join('');
+  return {type: 'word', lang: 'nl', tag: '🕳️ Complète la phrase', prompt: html, promptSm: true, sub: '🇫🇷 ' + s.fr, answers: s.gaps[gi].gap, display: s.main, full: s.main, key: String(s.i), map: 'S', sent: s};
+}
+function qTrad(s) { return {type: 'sent', lang: 'nl', tag: '📝 Traduis en néerlandais', prompt: esc(s.fr), promptSm: true, answers: s.variants, display: s.main, key: String(s.i), map: 'S', sent: s}; }
+function qPuzzle(s) { return {type: 'puzzle', lang: 'nl', tag: '🧩 Remets les mots dans l\'ordre', prompt: esc(s.fr), promptSm: true, answers: s.variants, display: s.main, key: String(s.i), map: 'S', sent: s, words: s.main.split(/\s+/)}; }
+function buildQs(mode, sel, n) {
+  if (mode === 'f2n' || mode === 'n2f') return weighted(ITEMS.filter(x => sel.includes(x.c)), n, x => S.lvI[x.i + ':' + (mode === 'f2n' ? 'f' : 'n')] || 0).map(x => qWord(x, mode));
+  const pool = SENT.filter(x => sel.includes(x.t)), L = x => S.lvS[x.i] || 0;
+  const ss = weighted(pool, n, L);
+  return ss.map(s => mode === 'cloze' ? qCloze(s) : mode === 'trad' ? qTrad(s) : qPuzzle(s));
+}
+
+/* ---------- manche écrite (moteur commun) ---------- */
+let R = null;
+function startTyped(cfg) {
+  endActive(); ACTIVE = true;
+  R = {cfg, qs: cfg.qs.slice(), n0: cfg.qs.length, i: 0, score: 0, res: [], combo: 0, maxCombo: 0, xp: 0, lives: cfg.lives || 0, hearts: cfg.lives || 0, hp: cfg.qs.length};
+  nextQ();
+}
+function nextQ() {
+  if (R.i >= R.qs.length || (R.cfg.lives && R.hearts <= 0)) return finishTyped();
+  R.tries = 0; R.hint = 0; R.done = false; R.placed = []; R.q = R.qs[R.i];
+  if (R.q.type === 'puzzle') R.q.tiles = shuffle(R.q.words.map((w, k) => ({w, k})));
+  drawQ();
+}
+function kbRow(lang) {
+  const ch = lang === 'fr' ? ['é', 'è', 'ê', 'à', 'ù', 'ç', 'î', 'ô', 'œ', "'"] : ['é', 'ë', 'ï', "'"];
+  return `<div class="kb">${ch.map(c => `<button type="button" data-c="${c}" onpointerdown="event.preventDefault()" onclick="App.ins(this.dataset.c)">${c}</button>`).join('')}</div>`;
+}
+function drawQ() {
+  const q = R.q, pct = Math.round(R.i / R.qs.length * 100);
+  const hearts = R.cfg.lives ? `<span>${'❤️'.repeat(R.hearts)}${'🖤'.repeat(R.cfg.lives - R.hearts)}</span>` : '<span></span>';
+  const boss = R.cfg.boss ? `<div class="card boss"><div class="be" id="be">🌪️</div><div class="hpbar"><i id="hp" style="width:${Math.round(R.hp / R.n0 * 100)}%"></i></div></div>` : '';
+  let body;
+  if (q.type === 'puzzle') {
+    body = `<div class="line" id="line"></div><div class="bank" id="bank"></div>
+    <div class="actions"><button class="btn ghost" id="bHint" onclick="App.hint()">💡 Indice</button><button class="btn ghost" onclick="App.clearP()">↩️ Effacer</button><button class="btn primary" id="bGo" onclick="App.check()">Vérifier ✔</button></div><div id="fb"></div>`;
+  } else {
+    body = `<input id="ans" class="ans" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${q.lang === 'fr' ? 'Écris en français…' : 'Écris en néerlandais…'}">
+    ${kbRow(q.lang)}<div id="hintbox"></div>
+    <div class="actions"><button class="btn ghost" id="bHint" onclick="App.hint()">💡 Indice</button><button class="btn primary" id="bGo" onclick="App.check()">Vérifier ✔</button></div><div id="fb"></div>`;
+  }
+  render(`<div class="rtop"><div class="prog"><i style="width:${pct}%"></i></div><div class="rmeta"><span>${R.i + 1} / ${R.qs.length}</span><span>${R.combo >= 2 ? '🔥 x' + R.combo : ''}</span>${hearts}</div></div>${boss}
+  <div class="card q"><span class="tag">${q.tag}</span><div class="qp" ${q.promptSm ? 'style="font-size:24px"' : ''}>${q.prompt}</div>${q.sub ? `<div class="qs">${esc(q.sub)}</div>` : ''}${body}</div>`);
+  if (q.type === 'puzzle') drawPuzzle(); else { const a = $('#ans'); a.focus(); }
+}
+function drawPuzzle() {
+  const q = R.q;
+  $('#line').innerHTML = R.placed.length ? R.placed.map((k, idx) => `<button class="tile" onclick="App.unplace(${idx})">${esc(q.words[k])}</button>`).join('') : '<span class="small">Touche les mots ci-dessous…</span>';
+  $('#bank').innerHTML = q.tiles.map(t => `<button class="tile ${R.placed.includes(t.k) ? 'used' : ''}" onclick="App.place(${t.k})">${esc(t.w)}</button>`).join('');
+}
+function cheerKind(kind) { return kind; }
+function check() {
+  if (!R || !ACTIVE) return;
+  if (R.done) { R.i++; return nextQ(); }
+  const q = R.q; let typed, g;
+  if (q.type === 'puzzle') {
+    typed = R.placed.map(k => q.words[k]).join(' ');
+    if (!R.placed.length) return;
+    g = gradeSent(typed, q.answers, 'nl'); if (g.st !== 'ok') g = {st: 'near', ans: q.display, why: 'puzzle'};
+  } else {
+    typed = $('#ans').value; if (!norm(typed, q.lang)) { $('#ans').classList.add('shake'); setTimeout(() => $('#ans').classList.remove('shake'), 300); return; }
+    g = q.type === 'sent' ? gradeSent(typed, q.answers, q.lang) : gradeWord(typed, q.answers, q.lang);
+  }
+  if (g.st === 'empty') return;
+  if (g.st === 'near' && R.tries === 0) { // 2e chance
+    R.tries = 1; snd('near');
+    const msg = g.why === 'art' ? "Presque ! N'oublie pas l'article (de / het / een)." : g.why === 'art2' ? 'Presque ! Vérifie : de ou het ?' : g.why === 'puzzle' ? "Pas tout à fait… Vérifie l'ordre des mots (le verbe est en 2<sup>e</sup> position !)." : 'Presque ! Vérifie l\'orthographe.';
+    const extra = q.type === 'sent' ? `<div class="diff" style="margin-top:6px">${typedMarked(typed, g.ans)}</div>` : '';
+    $('#fb').innerHTML = `<div class="fb near">🤏 ${msg}${extra}</div>`;
+    if (q.type !== 'puzzle') { $('#ans').focus(); }
+    return;
+  }
+  let kind;
+  if (g.st === 'ok') kind = (R.hint > 0 || R.tries > 0) ? 'assist' : 'ok'; else kind = 'bad';
+  settle(kind, typed, g);
+}
+function settle(kind, typed, g) {
+  const q = R.q; R.done = true;
+  const val = kind === 'ok' ? 1 : kind === 'assist' ? .5 : 0; R.score += val;
+  R.res.push({q, kind, typed});
+  const sentLike = q.type !== 'word' || q.map === 'S';
+  if (kind === 'ok') { R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo); const xp = (sentLike ? 14 : 10) + Math.min(R.combo, 6) * 2 + (R.cfg.boss ? 6 : 0); R.xp += xp; addXP(xp); snd('ok'); }
+  else if (kind === 'assist') { R.combo = 0; const xp = sentLike ? 7 : 5; R.xp += xp; addXP(xp); snd('near'); }
+  else { R.combo = 0; snd('bad'); if (R.cfg.lives) { R.hearts--; } if (R.cfg.boss && !q.again) { R.qs.push(Object.assign({}, q, {again: true})); } }
+  if (q.key) { const map = q.map === 'I' ? S.lvI : S.lvS; if (kind === 'ok') bump(map, q.key, true); else if (kind === 'bad') bump(map, q.key, false); save(); }
+  if (R.cfg.boss && kind !== 'bad') { R.hp--; const hp = $('#hp'); if (hp) hp.style.width = Math.max(0, Math.round(R.hp / R.n0 * 100)) + '%'; const be = $('#be'); if (be) { be.classList.add('hit'); } }
+  // feedback
+  let h;
+  if (kind === 'ok' || kind === 'assist') {
+    const others = q.type === 'word' && q.map === 'I' && q.answers.length > 1 ? `<div class="small" style="margin-top:4px">Aussi accepté : ${esc(q.answers.join(' / '))}</div>` : '';
+    h = `<div class="fb ok">✅ ${pick(CHEERS)} ${kind === 'assist' ? '<span class="small">(demi-point : indice ou 2<sup>e</sup> essai)</span>' : ''}<div class="ans">${esc(q.full || q.display)}</div>${others}</div>`;
+  } else {
+    const diff = q.type === 'sent' && typed ? `<div class="diff" style="margin-top:6px">Toi : ${typedMarked(typed, q.display)}</div>` : q.type === 'puzzle' ? '' : '';
+    h = `<div class="fb bad">😅 ${pick(OEI)} La réponse :<div class="ans">${esc(q.full || q.display)}</div>${diff}${R.cfg.boss && R.hearts >= 0 ? `<div style="margin-top:4px">💥 Le boss t'attaque ! ${R.hearts > 0 ? '' : 'Plus de vies…'}</div>` : ''}</div>`;
+  }
+  $('#fb').innerHTML = h;
+  if (q.type !== 'puzzle') $('#ans').readOnly = true;
+  const b = $('#bGo'); b.textContent = (R.i + 1 >= R.qs.length || (R.cfg.lives && R.hearts <= 0)) ? 'Terminer 🏁' : 'Suivant ➜'; b.onclick = () => { R.i++; nextQ(); }; b.focus && b.focus();
+  const hb = $('#bHint'); if (hb) hb.disabled = true;
+  R.done = true;
+}
+function nextAfter() { R.i++; nextQ(); }
+function hint() {
+  if (!R || R.done) return; const q = R.q; R.hint++;
+  if (q.type === 'puzzle') {
+    const exp = q.answers.map(a => a.split(/\s+/)); let seq = exp[0];
+    const cur = R.placed.map(k => q.words[k]);
+    const ok = cur.every((w, i) => norm(w, 'nl') === norm(seq[i] || '', 'nl'));
+    if (!ok) R.placed = [];
+    const nextW = seq[R.placed.length];
+    const t = q.tiles.find(t => !R.placed.includes(t.k) && q.words[t.k] === nextW) || q.tiles.find(t => !R.placed.includes(t.k) && norm(q.words[t.k], 'nl') === norm(nextW, 'nl'));
+    if (t) R.placed.push(t.k); drawPuzzle(); return;
+  }
+  $('#hintbox').innerHTML = `<div class="hint">${esc(q.type === 'sent' ? hintText(q.display, true) : hintText(q.answers[0], false))}</div>`;
+  $('#ans').focus();
+}
+function finishTyped() {
+  endActive();
+  const win = !R.cfg.lives || R.hearts > 0, total = R.qs.length;
+  const pct = Math.round(R.score / (R.cfg.boss ? total : R.n0) * 100);
+  const bonus = R.cfg.boss ? (win ? 120 : 0) : Math.round(pct / 5);
+  if (R.cfg.boss && win) { S.boss = true; }
+  R.xp += bonus; addXP(bonus); S.nGames++; save();
+  const stars = pct >= 90 ? 3 : pct >= 75 ? 2 : pct >= 50 ? 1 : 0;
+  const bad = []; R.res.forEach(r => { if (r.kind === 'bad' && !bad.find(b => b.q.display === r.q.display)) bad.push(r); });
+  if (win && pct >= 75 || (R.cfg.boss && win)) { snd('win'); confetti(130); }
+  const emoji = R.cfg.boss ? (win ? '🏆' : '💥') : pct >= 90 ? '🤩' : pct >= 75 ? '😎' : pct >= 50 ? '💪' : '🌱';
+  const msg = R.cfg.boss ? (win ? 'Tu as vaincu le Boss Tornado !' : 'Le Boss a gagné… cette fois !') : pct >= 90 ? 'Fantastisch ! Quel score !' : pct >= 75 ? 'Super ! Tu maîtrises !' : pct >= 50 ? 'Goed bezig ! Continue !' : 'Pas grave : chaque erreur te fait progresser !';
+  const retry = bad.length ? `<button class="btn accent" onclick="App.retryBad()">🎯 Retravailler mes erreurs (${bad.length})</button>` : '';
+  R.bad = bad;
+  render(`<div class="card center"><div class="big">${emoji}</div><h2>${msg}</h2><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+   <p style="font-size:22px;margin:6px 0"><b>${pct} %</b> · ${R.res.filter(r => r.kind === 'ok').length} sans aide / ${R.res.length}</p><p>+${R.xp} XP · 🔥 combo max ${R.maxCombo}</p>
+   <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" onclick="App.again()">🔁 Rejouer</button>${retry}<button class="btn" onclick="App.home()">🏠 Menu principal</button></div></div>
+   ${bad.length ? `<div class="card"><h3>À retravailler</h3>${bad.map(b => `<div class="mist">${b.q.type === 'word' && b.q.map === 'I' ? esc(b.q.item.fr + ' ⇄ ' + b.q.item.nl) : b.q.type === 'word' ? esc(b.q.sent.fr + ' → ' + b.q.display) : esc(b.q.sent.fr + ' → ' + b.q.display)}</div>`).join('')}</div>` : ''}
+   <div class="row"><button class="btn accent" onclick="App.passport()">🛂 Mon passeport</button></div>`);
+  checkStamps();
+}
+
+/* ---------- Éclair ---------- */
+let E = null;
+function startEclair(sel) {
+  endActive(); ACTIVE = true;
+  const pool = ITEMS.filter(x => sel.includes(x.c));
+  E = {pool, sel, t: 60, score: 0, combo: 0, ok: 0, bad: 0, lock: false, last: -1};
+  nextE(); TIMER = setInterval(() => {
+    E.t -= .1; const tb = $('#tb'); if (tb) tb.style.width = Math.max(0, E.t / 60 * 100) + '%';
+    if (E.t <= 0) endEclair();
+  }, 100);
+}
+function nextE() {
+  let it; do { it = pick(E.pool); } while (E.pool.length > 1 && it.i === E.last); E.last = it.i;
+  const dir = Math.random() < .5 ? 'f2n' : 'n2f', ansT = dir === 'f2n' ? it.nlA[0] : it.frA[0], nn = x => norm(dir === 'f2n' ? x.nlA[0] : x.frA[0], dir === 'f2n' ? 'nl' : 'fr');
+  const same = shuffle(ITEMS.filter(x => x.c === it.c && x.i !== it.i && nn(x) !== nn(it))), other = shuffle(ITEMS.filter(x => x.c !== it.c && nn(x) !== nn(it)));
+  const ds = []; for (const x of [...same, ...other]) { if (ds.length >= 3) break; if (!ds.find(d => nn(d) === nn(x))) ds.push(x); }
+  const opts = shuffle([it, ...ds]).map(x => ({t: dir === 'f2n' ? x.nlA[0] : x.frA[0], ok: x.i === it.i}));
+  E.q = {it, dir, opts}; E.lock = false;
+  render(`<div class="row"><div class="timebar"><i id="tb" style="width:${Math.max(0, E.t / 60 * 100)}%"></i></div><b>⭐ ${E.score}</b><b>${E.combo >= 2 ? '🔥 x' + E.combo : ''}</b></div>
+  <div class="card q"><span class="tag">${FLAG[dir]}</span><div class="qp">${esc(dir === 'f2n' ? it.frA[0] : it.nlA[0])}</div>
+  <div class="opts">${opts.map((o, k) => `<button class="opt" id="o${k}" onclick="App.opt(${k})">${esc(o.t)}</button>`).join('')}</div></div>`);
+}
+function optClick(k) {
+  if (!E || E.lock) return; E.lock = true; const o = E.q.opts[k];
+  if (o.ok) { E.ok++; E.score += 10 + Math.min(E.combo, 10) * 2; E.combo++; E.t = Math.min(60, E.t + 1); $('#o' + k).classList.add('good'); snd('ok'); setTimeout(() => { if (ACTIVE) nextE(); }, 330); }
+  else { E.bad++; E.combo = 0; E.t -= 3; $('#o' + k).classList.add('wrong'); const g = E.q.opts.findIndex(x => x.ok); $('#o' + g).classList.add('good'); snd('bad'); setTimeout(() => { if (ACTIVE) nextE(); }, 900); }
+}
+function endEclair() {
+  endActive(); const newBest = E.score > (S.best.eclair || 0); if (newBest) S.best.eclair = E.score;
+  const xp = E.ok * 4 + 10; addXP(xp); S.nGames++; save(); if (E.score >= 100) { snd('win'); confetti(100); }
+  render(`<div class="card center"><div class="big">⚡</div><h2>Temps écoulé !</h2><p style="font-size:30px;margin:4px 0"><b>⭐ ${E.score} points</b></p>${newBest ? '<p>🏅 Nouveau record !</p>' : `<p>Ton record : ${S.best.eclair}</p>`}
+  <p>${E.ok} bonnes réponses · ${E.bad} erreurs · +${xp} XP</p><div class="row" style="justify-content:center"><button class="btn primary" onclick="App.go()">🔁 Rejouer</button><button class="btn" onclick="App.home()">🏠 Menu principal</button></div></div>`);
+}
+
+/* ---------- Memory ---------- */
+let M = null;
+function startMemo(sel) {
+  endActive(); ACTIVE = true;
+  const pool = ITEMS.filter(x => sel.includes(x.c) && x.nlA[0].length <= 26 && x.frA[0].length <= 26);
+  const chosen = weighted(pool.length >= 6 ? pool : ITEMS.filter(x => sel.includes(x.c)), 6, x => (S.lvI[x.i + ':f'] || 0));
+  const cards = []; chosen.forEach(it => { cards.push({p: it.i, side: 'nl', t: it.nlA[0]}); cards.push({p: it.i, side: 'fr', t: it.frA[0]}); });
+  M = {cards: shuffle(cards).map((c, i) => Object.assign(c, {id: i, up: false, done: false})), open: [], lock: false, moves: 0, found: 0, n: chosen.length, t0: Date.now()};
+  drawMemo();
+}
+function drawMemo() {
+  render(`<div class="row"><b>🃏 Memory</b><span class="sp"></span><span>Coups : <b id="mm">${M.moves}</b></span><span>Paires : <b id="mf">${M.found}/${M.n}</b></span></div><p class="small">🟦 = néerlandais · 🟪 = français. Retourne deux cartes qui veulent dire la même chose !</p>
+  <div class="mgrid">${M.cards.map(c => `<button class="mc ${c.side}" id="c${c.id}" onclick="App.flip(${c.id})"><span class="f">${CH.mascot}</span><span class="b">${esc(c.t)}</span></button>`).join('')}</div>`);
+}
+function flip(id) {
+  if (!M || M.lock) return; const c = M.cards[id]; if (c.up || c.done) return;
+  c.up = true; $('#c' + id).classList.add('up'); M.open.push(c); snd('flip');
+  if (M.open.length < 2) return;
+  M.moves++; $('#mm').textContent = M.moves;
+  const [a, b] = M.open;
+  if (a.p === b.p && a.side !== b.side) {
+    a.done = b.done = true; M.found++; M.open = []; $('#mf').textContent = M.found + '/' + M.n;
+    ['c' + a.id, 'c' + b.id].forEach(i => $('#' + i).classList.add('done')); snd('ok');
+    if (M.found === M.n) setTimeout(endMemo, 600);
+  } else {
+    M.lock = true; snd('bad');
+    setTimeout(() => { [a, b].forEach(x => { x.up = false; const e = $('#c' + x.id); if (e) e.classList.remove('up'); }); M.open = []; M.lock = false; }, 900);
+  }
+}
+function endMemo() {
+  if (!ACTIVE) return; endActive();
+  const secs = Math.round((Date.now() - M.t0) / 1000), xp = 20 + Math.max(0, (20 - M.moves)) * 2; addXP(xp); S.nGames++;
+  const best = S.best.memo, nb = !best || M.moves < best; if (nb) S.best.memo = M.moves; save(); snd('win'); confetti(100);
+  render(`<div class="card center"><div class="big">🃏</div><h2>Bravo, toutes les paires !</h2><p style="font-size:22px"><b>${M.moves} coups</b> · ${secs} s</p>${nb ? '<p>🏅 Nouveau record !</p>' : `<p>Record : ${S.best.memo} coups</p>`}<p>+${xp} XP</p>
+  <div class="row" style="justify-content:center"><button class="btn primary" onclick="App.go()">🔁 Rejouer</button><button class="btn" onclick="App.home()">🏠 Menu principal</button></div></div>`);
+}
+
+/* ---------- Dialogues ---------- */
+let D = null;
+function dlgMenu() {
+  endActive();
+  render(`<h2>💬 Dialogues</h2><p class="small">Un personnage te parle en néerlandais : lis, comprends (🇫🇷 pour la traduction) et <b>écris</b> tes réponses !</p>
+  <div class="grid">${CH.dlg.map(d => `<button class="card mode" onclick="App.dlg('${d.id}')"><span class="e">${d.emoji}</span><b>${esc(d.title)}</b><small>${d.turns.filter(t => t.k === 'm').length} réponses à écrire</small>${S.dlg[d.id] ? `<span class="badge">${S.dlg[d.id]} %</span>` : ''}</button>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="App.home()">🏠 Menu principal</button></div>`);
+}
+function startDlg(id) {
+  endActive(); ACTIVE = true; const d = CH.dlg.find(x => x.id === id);
+  D = {d, i: 0, score: 0, nm: d.turns.filter(t => t.k === 'm').length, msgs: [], tries: 0, hint: 0, phase: 'run', typedAny: false};
+  advanceDlg();
+}
+function advanceDlg() { // affiche les tours PNJ jusqu'au prochain tour joueur
+  while (D.i < D.d.turns.length && D.d.turns[D.i].k === 'n') { D.msgs.push({k: 'n', t: D.d.turns[D.i]}); D.i++; }
+  D.done = D.i >= D.d.turns.length; D.fb = ''; D.tries = 0; D.hint = 0; D.hintTxt = '';
+  drawDlg();
+}
+function drawDlg() {
+  const d = D.d, turn = D.d.turns[D.i];
+  const bubbles = D.msgs.map(m => m.k === 'n'
+    ? `<div class="msg n"><span style="font-size:22px">${d.emoji}</span> ${esc(m.t.nl)}<button class="trb" onclick="App.tr(this)">🇫🇷</button><span class="trt" hidden>${esc(m.t.fr)}</span></div>`
+    : `<div class="msg m">${esc(m.t)}</div>`).join('');
+  let ctrl = '';
+  if (D.done) {
+    ctrl = `<div class="center" style="margin-top:14px"><button class="btn primary" onclick="App.dlgEnd()">Terminer 🏁</button></div>`;
+  } else if (D.phase === 'fb') {
+    ctrl = `${D.fb}<div class="actions"><button class="btn primary" id="bGo" onclick="App.dlgNext()">Suivant ➜</button></div>`;
+  } else {
+    ctrl = `<div class="instr">🎯 ${esc(turn.fr)}</div><input id="ans" class="ans" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Écris ta réponse en néerlandais…">${kbRow('nl')}<div id="hintbox">${D.hintTxt || ''}</div>
+    <div class="actions"><button class="btn ghost" onclick="App.dlgHint()">💡 Indice</button><button class="btn primary" id="bGo" onclick="App.dlgCheck()">Envoyer ✔</button></div><div id="fb">${D.fb || ''}</div>`;
+  }
+  render(`<div class="rtop"><div class="prog"><i style="width:${Math.round(D.msgs.filter(m => m.k === 'm').length / D.nm * 100)}%"></i></div><div class="rmeta"><span>${d.emoji} ${esc(d.title)}</span><span></span></div></div>
+  <div class="card"><p class="small" style="margin-top:0">${esc(d.intro)}</p><div class="chat">${bubbles}</div>${ctrl}</div>`);
+  const a = $('#ans'); if (a) a.focus(); else { const b = $('#bGo'); if (b) b.focus(); }
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function dlgCheck() {
+  const turn = D.d.turns[D.i], inp = $('#ans'), typed = inp.value; if (!typed.trim()) return;
+  const g = gradeSent(typed, turn.a, 'nl', turn.must); if (g.st === 'empty') return;
+  if (g.st === 'near' && D.tries === 0) { D.tries = 1; D.fb = `<div class="fb near">🤏 Presque ! Vérifie ta phrase.<div class="diff" style="margin-top:6px">${typedMarked(typed, g.ans)}</div></div>`; snd('near'); $('#fb').innerHTML = D.fb; inp.focus(); return; }
+  let val, kind;
+  if (g.st === 'ok') { kind = (D.hint || D.tries) ? 'assist' : 'ok'; val = kind === 'ok' ? 1 : .5; }
+  else if (g.st === 'alt') { kind = 'alt'; val = .75; } else { kind = 'bad'; val = 0; }
+  D.score += val; D.msgs.push({k: 'm', t: typed});
+  const model = turn.a[0];
+  if (kind === 'ok') { D.fb = `<div class="fb ok">✅ ${pick(CHEERS)}<div class="ans">${esc(g.ans)}</div></div>`; snd('ok'); addXP(16); }
+  else if (kind === 'assist') { D.fb = `<div class="fb ok">✅ ${pick(CHEERS)} <span class="small">(demi-point)</span><div class="ans">${esc(g.ans)}</div></div>`; snd('near'); addXP(8); }
+  else if (kind === 'alt') { D.fb = `<div class="fb near">👍 Ta phrase se comprend ! Compare avec le modèle :<div class="ans">${esc(model)}</div></div>`; snd('near'); addXP(10); }
+  else { D.fb = `<div class="fb bad">😅 ${pick(OEI)} Modèle :<div class="ans">${esc(model)}</div><div class="diff" style="margin-top:6px">Toi : ${typedMarked(typed, model)}</div></div>`; snd('bad'); }
+  D.phase = 'fb'; D.i++; drawDlg();
+}
+function dlgNext() { D.phase = 'run'; advanceDlg(); }
+function dlgHint() { const turn = D.d.turns[D.i]; D.hint++; D.hintTxt = `<div class="hint">${esc(hintText(turn.a[0], true))}</div>`; const hb = $('#hintbox'); if (hb) hb.innerHTML = D.hintTxt; }
+function dlgEnd() {
+  endActive(); const pct = Math.round(D.score / D.nm * 100), nb = pct > (S.dlg[D.d.id] || 0);
+  if (nb) S.dlg[D.d.id] = pct; const bonus = Math.round(pct / 4); addXP(bonus); S.nGames++; save();
+  if (pct >= 75) { snd('win'); confetti(110); }
+  const stars = pct >= 90 ? 3 : pct >= 75 ? 2 : pct >= 50 ? 1 : 0;
+  const recap = D.d.turns.map(t => t.k === 'n' ? `<div class="mist"><b>🗣️</b> ${esc(t.nl)}<br><span class="small">${esc(t.fr)}</span></div>` : `<div class="mist" style="background:#ecfdf5;border-color:#6ee7b7"><b>✍️</b> ${esc(t.a[0])}</div>`).join('');
+  render(`<div class="card center"><div class="big">${pct >= 75 ? '🎉' : '💪'}</div><h2>${pct >= 75 ? 'Dialogue réussi !' : 'Beau début, retente !'}</h2><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><p style="font-size:22px"><b>${pct} %</b> · +${bonus} XP</p>
+  <div class="row" style="justify-content:center"><button class="btn primary" onclick="App.dlg('${D.d.id}')">🔁 Rejouer</button><button class="btn accent" onclick="App.pick('dlg')">💬 Autres dialogues</button><button class="btn" onclick="App.home()">🏠 Menu principal</button></div></div>
+  <div class="card"><h3>📖 Le dialogue complet (modèle)</h3>${recap}</div>`);
+  checkStamps();
+}
+
+/* ---------- Boss ---------- */
+function bossIntro() {
+  endActive();
+  render(`<div class="card center"><div class="big" style="font-size:80px">🌪️</div><h2>Boss Tornado</h2><p>Il attaque avec <b>15 questions</b> de tout le chapitre : mots dans les 2 sens, phrases à trous et phrases à écrire.</p>
+  <p>Tu as <b>4 vies ❤️</b>. Chaque bonne réponse lui fait des dégâts. Une erreur : il te touche… et la question reviendra !</p>${S.boss ? '<p>🏆 Tu l\'as déjà vaincu — mais tu peux recommencer !</p>' : ''}
+  <div class="row" style="justify-content:center"><button class="btn primary" onclick="App.bossGo()">⚔️ Combattre !</button><button class="btn" onclick="App.home()">🏠 Menu principal</button></div></div>`);
+}
+function bossQs() {
+  const w = weighted(ITEMS, 6, x => S.lvI[x.i + ':f'] || 0).map(x => qWord(x, 'f2n'));
+  const n = weighted(ITEMS, 5, x => S.lvI[x.i + ':n'] || 0).map(x => qWord(x, 'n2f'));
+  const ss = weighted(SENT, 4, x => S.lvS[x.i] || 0);
+  const c = ss.slice(0, 2).map(qCloze), t = ss.slice(2, 4).map(qTrad);
+  return shuffle([...w, ...n, ...c, ...t]);
+}
+
+/* ---------- passeport ---------- */
+function passport() {
+  endActive(); const st = allStamps(), done = st.filter(s => S.stamps[s.key]).length;
+  const cards = st.map((s, i) => { const on = !!S.stamps[s.key]; return `<div class="card stamp ${on ? 'on' : 'off'}" style="margin:0;--rot:${[-7, 5, -3, 8, -6, 4][i % 6]}deg"><div class="st">${s.e}</div><b>${esc(s.t)}</b><small>${on ? '✅ ' + s.kind : Math.round(s.p * 100) + ' % / 75 %'}</small></div>`; }).join('');
+  render(`<h2>🛂 Mon passeport</h2><div class="card"><div class="row"><div style="font-size:42px">${LVE[lvl()]}</div><div><b>${esc(S.name || 'Joueur·se')}${S.cls ? ' · ' + esc(S.cls) : ''}</b><br>Niv. ${lvl() + 1} ${LVN[lvl()]} · ${S.xp} XP</div><span class="sp"></span><button class="btn small" onclick="App.rename()">✏️ Modifier</button></div>
+  <p style="margin-bottom:0"><b>${done} / ${st.length}</b> tampons obtenus. Réussis 75 % d'un thème pour gagner son tampon !</p></div>
+  <div class="stamps">${cards}</div>
+  <div class="card"><h3>📋 Mon code pour le/la prof</h3><div class="code" id="code">${esc(teacherCode())}</div><div class="row" style="margin-top:10px"><button class="btn small primary" onclick="App.copy()">📋 Copier</button><span class="small" id="cpmsg"></span></div></div>
+  <div class="row"><button class="btn" onclick="App.home()">🏠 Menu principal</button><span class="sp"></span><button class="btn small ghost" onclick="App.reset()">🗑️ Effacer ma progression</button></div>`);
+}
+
+/* ---------- API globale (boutons) ---------- */
+const App = {
+  home() {
+    if (ACTIVE) showModal(`<h2>Quitter la partie ?</h2><p>Tes points déjà gagnés sont gardés, mais cette manche s'arrête.</p><div class="row"><button class="btn primary" onclick="App.closeModal()">Continuer</button><button class="btn" onclick="App.closeModal();App.menu()">🏠 Menu principal</button></div>`);
+    else menu();
+  },
+  menu() { endActive(); menu(); }, closeModal, help, passport,
+  snd() { S.sound = !S.sound; save(); updTop(); if (S.sound) snd('ok'); },
+  saveName() { S.name = $('#inN').value.trim().slice(0, 20) || 'Joueur'; S.cls = $('#inC').value.trim().slice(0, 10); save(); menu(); },
+  rename() { welcome(); },
+  pick: pickMode,
+  tog(id) { PK.sel.has(id) ? PK.sel.delete(id) : PK.sel.add(id); drawPicker(); },
+  selAll() { const l = MODES[PK.mode].kind === 'vocab' ? CH.cats : CH.themes; l.forEach(c => PK.sel.add(c.id)); drawPicker(); },
+  selNone() { PK.sel.clear(); drawPicker(); },
+  size(n) { PK.size = n; drawPicker(); },
+  go() {
+    const sel = [...PK.sel]; if (!sel.length) return; const m = PK.mode;
+    if (m === 'eclair') return startEclair(sel); if (m === 'memo') return startMemo(sel);
+    const qs = buildQs(m, sel, PK.size); if (!qs.length) return;
+    startTyped({mode: m, qs, title: MODES[m].t});
+  },
+  again() { if (R && R.cfg.boss) return App.bossGo(); App.go(); },
+  retryBad() { const qs = R.bad.map(b => { const q = Object.assign({}, b.q); delete q.again; return q; }); startTyped({mode: R.cfg.mode, qs, title: 'Mes erreurs'}); },
+  bossGo() { startTyped({mode: 'boss', qs: bossQs(), lives: 4, boss: true, title: 'Boss Tornado'}); },
+  check, hint,
+  ins(c) { const a = $('#ans'); if (!a || a.readOnly) return; const s = a.selectionStart, e = a.selectionEnd; a.setRangeText(c, s, e, 'end'); a.focus(); },
+  place(k) { if (R.done || R.placed.includes(k)) return; R.placed.push(k); snd('flip'); drawPuzzle(); },
+  unplace(i) { if (R.done) return; R.placed.splice(i, 1); drawPuzzle(); },
+  clearP() { if (R.done) return; R.placed = []; drawPuzzle(); },
+  opt: optClick, flip,
+  dlg: startDlg, dlgCheck, dlgNext, dlgHint, dlgEnd,
+  tr(btn) { const t = btn.nextElementSibling; t.hidden = !t.hidden; },
+  copy() { const t = teacherCode(); const ok = () => { const m = $('#cpmsg'); if (m) m.textContent = '✅ Copié !'; }; try { navigator.clipboard.writeText(t).then(ok, () => { }); } catch (e) { } const r = document.createRange(); r.selectNodeContents($('#code')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); ok(); },
+  reset() { showModal(`<h2>Effacer ma progression ?</h2><p>Tous tes XP et tampons de ce chapitre seront supprimés.</p><div class="row"><button class="btn" onclick="App.closeModal()">Annuler</button><button class="btn primary" onclick="App.doReset()">Oui, effacer</button></div>`); },
+  doReset() { const nm = S.name, cl = S.cls, snd0 = S.sound; S = defState(); S.name = nm; S.cls = cl; S.sound = snd0; save(); closeModal(); updTop(); menu(); },
+};
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !$('#modal').hidden || !ACTIVE) return;
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON') return; // le bouton gère déjà
+  const b = $('#bGo'); if (b) { e.preventDefault(); b.click(); }
+});
+window.App = App;
+updTop();
+if (!S.name) welcome(); else menu();
+</script>
+</body>
+</html>
